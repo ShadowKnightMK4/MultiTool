@@ -2,7 +2,7 @@
 #include "IAT_NTDLL.H"
 #include "osver.h"
 #include "ntstatus.h"
-
+#include "numbers.h"
 typedef struct _PROCESS_BASIC_INFORMATION_NT_MSDN_PAGE {
 	NTSTATUS ExitStatus;
 	PPEB PebBaseAddress;
@@ -18,6 +18,8 @@ void subProcessBasicInfoPriority(KPRIORITY Pri, LWAnsiString* output)
 	LWAnsiString_AppendNumberA(Pri, output, 0);
 	LWAnsiString_AppendNewLineA(output);
 }
+
+
 void subProcessBasicInfo(HANDLE PID, LWAnsiString* output)
 {
 	PROCESS_BASIC_INFORMATION_MSDN Info = { 0 };
@@ -55,7 +57,7 @@ bool RunNTQueryProcessInfo(int* result, const char** message_result, const char*
 	{
 		return false;
 	}
-	return false; /*
+	
 	FetchVersionInfo(&GlobalVersionInfo, &VERISON_INFO_IS_UNICODE);
 	if (GlobalVersionInfo.A.dwPlatformId != VER_PLATFORM_WIN32_NT)
 	{
@@ -79,16 +81,24 @@ bool RunNTQueryProcessInfo(int* result, const char** message_result, const char*
 			* arg0 = midas.exe
 			* arg1 = -ntqueryprocss
 			* arg2 = { all, or one off}
-			* arg3 = PID
+			* arg3 = PID*/
 
 			DWORD PID = 0;
-			if (!StringToNumber(argv[3],(int*) & PID))
+			if (!StringToNumber(argv[3], (int*)&PID))
 			{
 				LWAnsiString_AppendA(output, "Error converting to a string. \r\n");
 				goto clean;
 			}
 			{
-				HANDLE x = OpenProcess(GENERIC_READ, FALSE, PID);
+				HANDLE x = INVALID_HANDLE_VALUE;
+				if (PID == 0)
+				{
+					x = GetCurrentProcess();
+				}
+				else
+				{
+					x = OpenProcess(GENERIC_READ, FALSE, PID);
+				}
 				if (x == 0)
 				{
 					LWAnsiString_AppendA(output, "Access was denied or it's a system process.\r\n");
@@ -107,8 +117,8 @@ bool RunNTQueryProcessInfo(int* result, const char** message_result, const char*
 			}
 
 
-			clean:
+		clean:
 			LWAnsiString_FreeString(output);
 		}
-		*/
+	}
 }

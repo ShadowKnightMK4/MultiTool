@@ -1,5 +1,18 @@
 #include "common.h"
 extern "C" {
+	/// <summary>
+	/// Convert an int to a string, using LocalAlloc to allocate the string.
+	/// </summary>
+	/// <param name="number">32-bit to change.</param>
+	/// <param name="output">pointer to place string pointer</param>
+	/// <param name="output_size">pointer to place string size</param>
+	/// <returns>true if it worked and false if not</returns>
+	bool _cdecl NumberToString(int number, char** output, int* output_size);
+	bool _cdecl StringToNumber(const char* input, int* output);
+
+}
+
+extern "C" {
 
 
 
@@ -43,6 +56,23 @@ extern "C" {
 		{
 			if (input[i] == 0)
 			{
+				len = i;
+				break;
+			}
+			else
+			{
+				if (!IsDigit(input[i]))
+				{
+					len = i;
+					break;
+				}
+			}
+		}
+		/*
+		for (int i = space_skipper; ; i++)
+		{
+			if (input[i] == 0)
+			{
 				// to the future:  we sub 1 from i so the code below DOESN'T start at null
 				len = i-1;
 				break;
@@ -53,12 +83,18 @@ extern "C" {
 				{
 					return false;
 				}
+				else
+				{
+					len = i;
+					break;
+				}
 			}
-		}
+		}*/
 		if (len == 0)
 			return false;
 		else
 		{
+			len -= 1;// 0 based arrays remember?
 			*output = 0;
 			for (int i = len; i >= space_skipper ; i--)
 			{

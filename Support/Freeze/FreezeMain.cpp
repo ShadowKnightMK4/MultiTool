@@ -7,57 +7,220 @@ HANDLE stdout;
 HANDLE stderr;
 
 HANDLE TargetProcessHandle;
+DWORD TargetProcesssPID;
+HANDLE TargetProcessTokenHandle;
 
-bool LastHandleIsID = false;
-HANDLE StringToHandle(char* target)
+typedef BOOL (WINAPI* LookupPrivilegeValueAPtr)(
+	  LPCSTR lpSystemName,
+	         LPCSTR lpName,
+	          PLUID  lpLuid
+);
+
+typedef BOOL (WINAPI* AdjustTokenPrivilegesPtr)(
+	             HANDLE            TokenHandle,
+	            BOOL              DisableAllPrivileges,
+	   PTOKEN_PRIVILEGES NewState,
+	       DWORD             BufferLength,
+	  PTOKEN_PRIVILEGES PreviousState,
+	  PDWORD            ReturnLength
+);
+
+typedef BOOL (WINAPI* ReadFilePtr)(
+	                HANDLE       hFile,
+              LPVOID       lpBuffer,
+                DWORD        nNumberOfBytesToRead,
+     LPDWORD      lpNumberOfBytesRead,
+ LPOVERLAPPED lpOverlapped
+);
+
+typedef HANDLE (WINAPI* GetStdHandlePtr)(
+	DWORD nStdHandle
+);
+
+typedef VOID (WINAPI* ExitProcessPtr)(
+	UINT uExitCode
+);
+
+typedef VOID(WINAPI* SleepPtr)(
+	DWORD TimeToSleep
+	);
+
+typedef HANDLE(WINAPI* OpenProcessPtr)(
+	 DWORD dwDesiredAccess,
+	 BOOL  bInheritHandle,
+	 DWORD dwProcessId
+);
+
+typedef BOOL (WINAPI* DebugActiveProcessPtr)(
+	DWORD dwProcessId
+);
+
+typedef DWORD(WINAPI* GetLastErrorPtr)(
+	);
+
+typedef BOOL(WINAPI* DebugSetProcessKillOnExitPtr)(
+	BOOL KillOnExit
+);
+
+
+typedef DWORD(WINAPI* GetCurrentProcessIdPtr)(
+	);
+
+typedef HANDLE(WINAPI* GetCurrentProcessTokenPtr)();
+
+typedef BOOL (WINAPI* OpenProcessTokenPtr)(
+	  HANDLE  ProcessHandle,
+	 DWORD   DesiredAccess,
+	 PHANDLE TokenHandle
+);
+typedef BOOL (WINAPI* CloseHandlePtr)(
+	HANDLE hObject
+);
+
+typedef BOOL (WINAPI* OpenProcessTokenPtr)(
+	  HANDLE  ProcessHandle,
+	      DWORD   DesiredAccess,
+	      PHANDLE TokenHandle
+);
+
+OpenProcessTokenPtr iOpenProcessToken = 0;
+CloseHandlePtr iCloseHandle = 0;
+DebugSetProcessKillOnExitPtr iDebugSetProcessKillOnExit = 0;
+GetLastErrorPtr iGetLastError = 0;
+LookupPrivilegeValueAPtr iLookupPrivilegeValueA = 0;
+AdjustTokenPrivilegesPtr iAdjustTokenPrivileges = 0;
+ReadFilePtr iReadFileA= 0;
+GetStdHandlePtr iGetStdHandle = 0;
+ExitProcessPtr iExitProcess = 0;
+SleepPtr iSleep = 0;
+OpenProcessPtr iOpenProcess = 0;
+DebugActiveProcessPtr iDebugActiveProcess = 0;
+GetCurrentProcessTokenPtr iGetCurrentProcessToken = 0;
+GetCurrentProcessIdPtr iGetCurrentProcessId = 0;
+
+
+HMODULE kernel32 = 0;
+HMODULE advapi32 = 0;
+
+
+HANDLE OpenProcessForQuery(DWORD PID)
 {
-	/*
-	LONGLONG x = 0;
-	if (target[0] == 'i')
+	HANDLE ret = 0;
+	ret = iOpenProcess(PROCESS_QUERY_INFORMATION, FALSE, PID);
+	if (ret == 0)
 	{
-		target++;
-		LastHandleIsID = true;
-		if (sizeof(void*) == 8)
-		{
-			StrToInt64ExA(target, STIF_SUPPORT_HEX, &x);
-		}
-		else
-		{
-			StrToInt64ExA(target, STIF_SUPPORT_HEX, &x);
-			return (HANDLE)x;
-		}
+		ret = iOpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, PID);
+	}
+	return ret;
+}
+
+/// <summary>
+/// Get a handle for the current process token, returns 0 on error
+/// </summary>
+/// <returns></returns>
+HANDLE GetCurrentProcessTokenHandle()
+{
+	if (iGetCurrentProcessToken != 0)
+	{
+		return iGetCurrentProcessToken();
+		
 	}
 	else
 	{
-		if (sizeof(void*) == 8)
+		HANDLE selftoken = 0;
+		HANDLE self = OpenProcessForQuery(iGetCurrentProcessId());
+		if (self != 0)
 		{
-			StrToInt64ExA(target, STIF_SUPPORT_HEX, &x);
+	
+			if (iOpenProcessToken(self, TOKEN_ADJUST_PRIVILEGES, &selftoken))
+			{
+				
+			}
+
+			iCloseHandle(self);
 		}
-		else
-		{
-			StrToInt64ExA(target, STIF_SUPPORT_HEX, &x);
-			return (HANDLE)x;
-		}
+		return selftoken;
 	}
-	return (HANDLE)x;
-	*/
-	return 0;
 }
+void LoadStuff()
+{
+	kernel32 = LoadLibraryA("kernel32.dll");
+	
+	iCloseHandle = (CloseHandlePtr)GetProcAddress(kernel32, "CloseHandle");
+	iGetCurrentProcessId = (GetCurrentProcessIdPtr)GetProcAddress(kernel32, "GetCurrentProcessId");
+	iGetLastError = (GetLastErrorPtr)GetProcAddress(kernel32, "GetLastError");
+	iDebugActiveProcess = (DebugActiveProcessPtr)GetProcAddress(kernel32, "DebugActiveProcess");
+	iDebugSetProcessKillOnExit = (DebugSetProcessKillOnExitPtr)GetProcAddress(kernel32, "DebugSetProcessKillOnExit");
+	iSleep = (SleepPtr)GetProcAddress(kernel32, "Sleep");
+	iExitProcess = (ExitProcessPtr)GetProcAddress(kernel32, "ExitProcess");
+	iGetStdHandle = (GetStdHandlePtr)GetProcAddress(kernel32, "GetStdHandle");
+	iReadFileA = (ReadFilePtr)GetProcAddress(kernel32, "ReadFile");
+	iOpenProcess = (OpenProcessPtr)GetProcAddress(kernel32, "OpenProcess");
+	iGetCurrentProcessToken = (GetCurrentProcessTokenPtr)GetProcAddress(kernel32, "GetCurrentProcessToken");
+
+	advapi32 = LoadLibraryA("advapi32.dll");
+	if (advapi32 != 0)
+	{
+		iOpenProcessToken = (OpenProcessTokenPtr)GetProcAddress(advapi32, "OpenProcessToken");
+		iLookupPrivilegeValueA = (LookupPrivilegeValueAPtr)GetProcAddress(advapi32, "LookupPrivilegeValueA");
+		iAdjustTokenPrivileges = (AdjustTokenPrivilegesPtr)GetProcAddress(advapi32, "AdjustTokenPrivileges");
+	}
+}
+DWORD StringPID(char* target)
+{
+	DWORD pid = 0;
+	if (target[0] == 'i')
+	{
+		int offset = 0;
+		for (;; offset++)
+		{
+			if (target[offset] == 0)
+			{
+				offset--;
+				// done
+				break;
+			}
+		}
+
+		DWORD calculation = 1;
+		for (int i = offset; i >= 0; i--)
+		{
+			if ((target[i] >= '0') && (target[i] <= '9'))
+			{
+				pid += (target[i] - '0') * calculation;
+				calculation *= 10;
+			}
+			else
+			{
+				if (target[i] == 'i')
+				{
+					break;
+				}
+			}
+		}
+		return pid;
+	}
+	return (DWORD)-1;
+}
+
 
 /* from https://learn.microsoft.com/en-us/windows/win32/secauthz/enabling-and-disabling-privileges-in-c-- */
 BOOL SetPrivilege(
 	HANDLE hToken,          // access token handle
-	LPCTSTR lpszPrivilege,  // name of privilege to enable/disable
+	LPCSTR lpszPrivilege,  // name of privilege to enable/disable
 	BOOL bEnablePrivilege   // to enable or disable privilege
 )
 {
-	
+	if ((iLookupPrivilegeValueA == 0) || ((iAdjustTokenPrivileges == 0)))
+	{
+		return FALSE;
+	}
 	TOKEN_PRIVILEGES tp;
 	LUID luid;
 	tp.PrivilegeCount = 0;
 	tp.Privileges[0].Attributes = 0;
 	tp.Privileges[0].Luid.HighPart = tp.Privileges[0].Luid.LowPart = 0;
-	if (!LookupPrivilegeValue(
+	if (!iLookupPrivilegeValueA(
 		NULL,            // lookup privilege on local system
 		lpszPrivilege,   // privilege to lookup 
 		&luid))        // receives LUID of privilege
@@ -74,7 +237,7 @@ BOOL SetPrivilege(
 
 	// Enable the privilege or disable all privileges.
 
-	if (!AdjustTokenPrivileges(
+	if (!iAdjustTokenPrivileges(
 		hToken,
 		FALSE,
 		&tp,
@@ -85,73 +248,17 @@ BOOL SetPrivilege(
 		return FALSE;
 	}
 
-	if (GetLastError() == ERROR_NOT_ALL_ASSIGNED)
+	if (iGetLastError() == ERROR_NOT_ALL_ASSIGNED)
 
 	{
 		return FALSE;
 	}
-	
+
 	return TRUE;
 }
 
 
-bool IsHandleValid(HANDLE x)
-{
-	DWORD _discard = 0;
-	return GetHandleInformation(x, &_discard) == true;
-}
 
-bool SanityCheck(DWORD id)
-{
-	return id != 0;
-}
-
-bool Grapple(HANDLE Target)
-{
-	
-	if (!IsHandleValid(Target))
-	{
-		return false;
-	}
-	DWORD id = GetProcessId(Target);
-	if (!SanityCheck(id))
-	{
-		return false;
-	}
-	else
-	{
-		bool SetTheKilLFlag = false;
-		SetLastError(0);
-		if (DebugActiveProcess(id) == 0)
-		{
-			if (!SetPrivilege(GetCurrentProcessToken(), SE_DEBUG_NAME, true))
-			{
-				return false;
-			}
-			else
-			{
-				if (DebugActiveProcess(id) != 0)
-				{
-
-				}
-			}
-
-		}
-		else
-		{
-			SetTheKilLFlag = true;
-		}
-
-		if (SetTheKilLFlag)
-		{
-			DebugSetProcessKillOnExit(true);
-			return true;
-		}
-		return false;
-	}
-	
-	return false;
-}
 
 
 
@@ -176,63 +283,101 @@ BYTE HandleBuffer[BYTE_SIZE]{
 };
 
 /// <summary>
-/// We receive the process to freeze via a int value from stdin
+/// We receive the process to freeze via a int value from stdin and assign it to TargetProcesssPID
 /// </summary>
 /// <returns></returns>
-bool GetTargetProcessHandle()
+bool GetProcessTargetPidFromString()
 {
 
-	if (!IsHandleValid(stdin))
-	{
-		return false;
-	}
-	else
 	{
 		DWORD BytesRed = 0;
-		if (ReadFile(stdin, HandleBuffer, 256, &BytesRed, 0))
+		if (iReadFileA(stdin, HandleBuffer, 255, &BytesRed, 0))
 		{
-			TargetProcessHandle = StringToHandle((char*)HandleBuffer);
-			if (LastHandleIsID == false)
+			HandleBuffer[BytesRed] = 0;
+			DWORD PID = StringPID((char*)HandleBuffer);
+			if (PID != 0)
 			{
-
-				if (!IsHandleValid(TargetProcessHandle))
-				{
-					return false;
-				}
-			}
-			else
-			{
-				HANDLE THandle = 0;
-				THandle = OpenProcess(PROCESS_ALL_ACCESS, false, (DWORD) TargetProcessHandle);		
-				if (THandle != 0)
-				{
-					TargetProcessHandle = THandle;
-					return true;
-				}
-				return false;
+				TargetProcesssPID = PID;
+				return true;
 			}
 		}
+		return false;
 	}
 
 }
 
+
+
 void _cdecl StartUpPoint()
 {
 	
+	LoadStuff();
 
-	stdin = GetStdHandle(STD_INPUT_HANDLE);
-	stdout = GetStdHandle(STD_OUTPUT_HANDLE);
-	stderr = GetStdHandle(STD_ERROR_HANDLE);
+	stdin = iGetStdHandle(STD_INPUT_HANDLE);
+	stdout = iGetStdHandle(STD_OUTPUT_HANDLE);
+	stderr = iGetStdHandle(STD_ERROR_HANDLE);
 
-	if (!GetTargetProcessHandle())
+	if (!GetProcessTargetPidFromString())
 	{
-		ExitProcess(255);
+		iExitProcess(255);
 	}
 	else
 	{
-		Grapple(TargetProcessHandle);
+		// step 1
+		if (iDebugActiveProcess == 0)
+		{
+			// failure
+			iExitProcess(-1);
+		}
+		else
+		{
+			if (iDebugActiveProcess(TargetProcesssPID))
+			{
+				// ok it attached
+				if (iDebugSetProcessKillOnExit != 0)
+				{
+					// tell windows to go bye when we exit
+					if (iDebugSetProcessKillOnExit(TRUE))
+					{
+						// we're done
+						goto finish;
+					}
+				}
+			}
+			else
+			{
+				// ok it didn't attach.
+				// could be 32bit vs 64 bit mismeasatch. 
+				// could be block from security settings.
+				// lets try if priv exists to ask for debug
+
+				HANDLE self_token = GetCurrentProcessTokenHandle();
+				if (self_token != 0)
+				{
+					// ok we got self token - try asking debug priv
+					if (SetPrivilege(self_token, "SeDebugPrivilege", TRUE))
+					{
+						// yay
+						if (iDebugActiveProcess(TargetProcesssPID))
+						{
+							if (iDebugSetProcessKillOnExit != 0)
+							{
+								// tell windows to go bye when we exit
+								if (iDebugSetProcessKillOnExit(TRUE))
+								{
+									// we're done
+								}
+							}
+							goto finish;
+						}
+					}
+				}
+			}
+		}
 	}
-	Sleep(2000);
-	ExitProcess(0);
+
+	finish:
+	iSleep(2000);
+	iExitProcess(0);
 	
 }

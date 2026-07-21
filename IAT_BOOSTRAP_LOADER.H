@@ -28,6 +28,12 @@ extern "C" {
 
 	extern	DWORD IAT_DynamicLink_BootStrapCleanup();
 	extern DWORD IAT_DynamicLink_BootStrapLoader(DWORD IAT_settings);
+
+
+	/// <summary>
+	/// After calling IAT_DynamicLink_BootStrapLoader- this is set to true if it decides unicode for strings
+	/// </summary>
+	extern BOOL IsInUnicodeEnv;
 }
 
 #ifndef IAT_BOOTSTRAP_LOADER

@@ -71,7 +71,7 @@ extern "C" {
 		LWAnsiString* ret = 0;
 
 		{
-			DWORD ReadBytes = 0;
+			SIZE_T ReadBytes = 0;
 	
 			while (true)
 			{
@@ -116,7 +116,7 @@ extern "C" {
 		{
 			if (EV->u.LoadDll.lpImageName != 0)
 			{
-				DWORD size_read = 0;
+				SIZE_T size_read = 0;
 				HANDLE Target = OpenProcess(PROCESS_VM_READ, FALSE, EV->dwProcessId);
 				if (Target != 0)
 				{

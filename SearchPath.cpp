@@ -1,5 +1,5 @@
 #include "common.h"
-#include "Support\\LWAnsiString\\LWAnsiString.h">
+#include "Support\\LWAnsiString\\LWAnsiString.h"
 
 extern "C" {
 

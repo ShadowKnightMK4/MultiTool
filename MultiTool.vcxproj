@@ -29,13 +29,13 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
@@ -45,7 +45,7 @@
     <CharacterSet>MultiByte</CharacterSet>
     <PreferredToolArchitecture>
     </PreferredToolArchitecture>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
@@ -104,7 +104,6 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions);EXPERIMENT;SECURITY_WIN32;DEBUG</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -114,6 +113,7 @@
       <ScanSourceForModuleDependencies>true</ScanSourceForModuleDependencies>
       <ExceptionHandling>false</ExceptionHandling>
       <UndefinePreprocessorDefinitions>LWANSISTRING_HARDIMPORTS LWANSISTRING_HARDIMPORTS</UndefinePreprocessorDefinitions>
+      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _MBCS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -130,7 +130,6 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions);SECURITY_WIN32</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <Optimization>MinSpace</Optimization>
       <BufferSecurityCheck>false</BufferSecurityCheck>
@@ -140,6 +139,7 @@
       <ScanSourceForModuleDependencies>true</ScanSourceForModuleDependencies>
       <ExceptionHandling>false</ExceptionHandling>
       <UndefinePreprocessorDefinitions>LWANSISTRING_HARDIMPORTS </UndefinePreprocessorDefinitions>
+      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _MBCS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -157,7 +157,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; PTR_X64;_DEBUG;_CONSOLE;%(PreprocessorDefinitions);EXPERIMENT;SECURITY_WIN32;SECURITY_WIN32</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _BRING_OVERFLOW_RESIST; PTR_X64;_DEBUG;_CONSOLE;%(PreprocessorDefinitions);EXPERIMENT;SECURITY_WIN32;SECURITY_WIN32</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -168,6 +168,7 @@
       <PrecompiledHeaderFile>
       </PrecompiledHeaderFile>
       <UndefinePreprocessorDefinitions>LWANSISTRING_HARDIMPORTS </UndefinePreprocessorDefinitions>
+      <ExceptionHandling>false</ExceptionHandling>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -184,7 +185,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; PTR_X64;NDEBUG;_CONSOLE;%(PreprocessorDefinitions);SECURITY_WIN32</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _BRING_OVERFLOW_RESIST; PTR_X64;NDEBUG;_CONSOLE;%(PreprocessorDefinitions);SECURITY_WIN32</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <AdditionalIncludeDirectories>C:\Users\Thoma\source\repos\LWAnsiString;</AdditionalIncludeDirectories>
@@ -193,6 +194,7 @@
       <ScanSourceForModuleDependencies>true</ScanSourceForModuleDependencies>
       <PrecompiledHeaderFile />
       <UndefinePreprocessorDefinitions>LWANSISTRING_HARDIMPORTS </UndefinePreprocessorDefinitions>
+      <ExceptionHandling>false</ExceptionHandling>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -209,6 +211,7 @@
   <ItemGroup>
     <ClCompile Include="common.cpp" />
     <ClCompile Include="GetMachineType.cpp" />
+    <ClCompile Include="GetProcessPathFromPID.cpp" />
     <ClCompile Include="IAT_BOOTSTRAP_LOADER.cpp" />
     <ClCompile Include="IAT_DLLS.cpp" />
     <ClCompile Include="IAT_ENV.cpp" />
@@ -275,6 +278,7 @@
     <ClInclude Include="NtQueryProcessInfo.h" />
     <ClInclude Include="osver.h" />
     <ClInclude Include="PEHeaderHandling.h" />
+    <ClInclude Include="ProcessPathFromID.h" />
     <ClInclude Include="SharedCodeAccess.h" />
     <ClInclude Include="SharedCodeUsing.h" />
     <ClInclude Include="stdpipe.h" />

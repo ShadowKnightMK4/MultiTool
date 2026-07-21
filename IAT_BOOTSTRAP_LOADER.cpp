@@ -16,6 +16,7 @@
 */
 extern "C"
 {
+	BOOL IsInUnicodeEnv = false;
 	
 	LoadLibraryAPtr IAT_LoadLibraryA = 0;
 	LoadLibraryWPtr IAT_LoadLibraryW = 0;
@@ -113,6 +114,7 @@ extern "C"
 					StubbyCheck = IAT_GetProcAddress(DecidingLib, "CommandLineToArgvW");
 					if (StubbyCheck == 0)
 					{
+						IsInUnicodeEnv = false;
 						// we're assuming ansi enviroment
 						//
 						if (IAT_LoadLibraryW != 0)
@@ -124,6 +126,10 @@ extern "C"
 							}
 						}
 
+					}
+					else
+					{
+						IsInUnicodeEnv = true;
 					}
 					if (DecidingLib != 0)
 					{

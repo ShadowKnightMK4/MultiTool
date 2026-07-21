@@ -67,6 +67,9 @@
     <Filter Include="Source Files\NtQueryProcessInfo">
       <UniqueIdentifier>{5ba01acf-1500-483d-974a-fc552dd58859}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\ProcessPathFromPID">
+      <UniqueIdentifier>{f87960fb-3d04-423a-bc14-95fbb022fe59}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -216,6 +219,9 @@
     <ClCompile Include="IAT_PRIV.cpp">
       <Filter>IAT</Filter>
     </ClCompile>
+    <ClCompile Include="GetProcessPathFromPID.cpp">
+      <Filter>Source Files\ProcessPathFromPID</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="common.h">
@@ -292,6 +298,9 @@
     </ClInclude>
     <ClInclude Include="IAT_PRIV.h">
       <Filter>Header Files\IAT</Filter>
+    </ClInclude>
+    <ClInclude Include="ProcessPathFromID.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
