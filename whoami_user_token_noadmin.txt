@@ -1,10 +1,10 @@
 Passport **full token dump**:
 
 --------------------User Account IDs:--------------------
-SAM or Legacy Account Name: DESKTOP-REDGAMI\Thoma
-Display Name: Thomas Betterly
-Given Name: Thomas
-Surname: Betterly
+SAM or Legacy Account Name: [redacted pc]\Thoma
+Display Name: [redacted first last name]
+Given Name: [first name]
+Surname: [last name]
 
 --------------------User Groups: --------------------
 Groups in this Token::
@@ -59,7 +59,7 @@ Group: **NT AUTHORITY\\This Organization**
 Attrib: ['ENABLED SID', 'DEFAULT ENABLE', 'REQUIRED SID', 'ACTIVE REQUIRED SID', 'LOGON SID', 'UNADJUSTABLE SID' ]
 
 --------------------
-Group: **MicrosoftAccount\\thomasbetterly@aol.com**
+Group: **MicrosoftAccount\\[redacted email@address]**
 --------------------
 Attrib: ['ENABLED SID', 'DEFAULT ENABLE', 'REQUIRED SID', 'ACTIVE REQUIRED SID', 'LOGON SID', 'UNADJUSTABLE SID' ]
 
