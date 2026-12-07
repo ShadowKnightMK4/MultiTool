@@ -1,10 +1,10 @@
 Passport **full token dump**:
 
 --------------------User Account IDs:--------------------
-SAM or Legacy Account Name: DESKTOP-REDGAMI\Thoma
-Display Name: Thomas Betterly
-Given Name: Thomas
-Surname: Betterly
+SAM or Legacy Account Name: [redacted pc name]\Thoma
+Display Name: [redacted first name, redacted last name]
+Given Name: [first redacted]
+Surname: [last redacted]
 
 --------------------User Groups: --------------------
 Groups in this Token::
