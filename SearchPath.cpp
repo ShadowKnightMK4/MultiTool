@@ -54,7 +54,7 @@ extern "C" {
 		}
 	}
 
-	bool SearchPath_EntryPoint(int* result, const char** message_result, const char* argv[], int argc)
+	bool SearchPath_EntryPoint(int* result, const char** message_result, const char* argv[], int argc , loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		if ((result == 0) && (message_result == 0))
 			return false;

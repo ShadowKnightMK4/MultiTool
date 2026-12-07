@@ -527,7 +527,7 @@ bool CheckIsKnownDllValues_PipeStdout(int* result, const char** message_result, 
 	if (output != 0) LWAnsiString_FreeString(output);	
 }
 
-bool CheckSafeLoadPath_PipeStdout(int* result, const char** message_result, const char* argv[], int argc)
+bool CheckSafeLoadPath_PipeStdout(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	LWAnsiString* output = LWAnsiString_CreateString(0);
 	bool IsPostXpSpo2 = false;
@@ -580,7 +580,7 @@ bool CheckSafeLoadPath_PipeStdout(int* result, const char** message_result, cons
 	return true;
 }
 
-	bool ProcessProfileEntryPoint(int* result, const char** message_result, const char* argv[], int argc)
+	bool ProcessProfileEntryPoint(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		if (result == nullptr || message_result == nullptr || argv == nullptr)
 		{

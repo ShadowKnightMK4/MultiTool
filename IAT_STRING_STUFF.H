@@ -1,6 +1,7 @@
 #pragma once
 #include <Windows.h>>
 #include "IAT_BOOSTRAP_LOADER.H"
+#include "DIAT.H"
 
 
 /// <summary>
@@ -10,5 +11,7 @@
 /// <param name="getaddr"></param>
 void Midas_LWANSISTRING_Init(BOOL IncludeUnicode,
     GetProcAddressPtr getaddr,
-    HMODULE kernel32);
+    HMODULE kernel32,
+    loaded_dlls *dlls,
+    DIAT_LIST* imports);
 

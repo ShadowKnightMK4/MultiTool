@@ -16,3 +16,6 @@ extern void WriteStdout(const char* message);
 extern void WriteStderr(const char* message);
 
 extern void WriteStdout(LWAnsiString* str);
+
+extern void WriteStderr(LWAnsiString* str);
+

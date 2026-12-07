@@ -105,7 +105,7 @@ machine_type lookup_index[] =
 	{ machine_type_eol, NULL}
 };
 extern "C" {
-	bool ShowMachineType(int* result, const char** message_result, const char* argv[], int argc)
+	bool ShowMachineType(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		HeaderType Kind = 0;
 		if (argc < 3)

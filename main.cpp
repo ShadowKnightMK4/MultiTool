@@ -29,8 +29,13 @@ extern "C" {
 extern "C" __declspec(dllexport) const char WaterMark[] = WaterMarkString;
 #undef WaterMarkString
 
-int main(int argc, const char* argv[])
+
+#include "DIAT.H"
+
+int main(int argc, const char* argv[], DIAT_LIST* Imports, loaded_dlls* Libs)
 {
+	
+
 	if (argc < 2)
 	{
 		return -1;
@@ -40,7 +45,7 @@ int main(int argc, const char* argv[])
 	bool HelpWanted = false;
 	for (int i = 1; i < argc; i++)
 	{
-		if (lstrcmpiA(argv[i], "-help") == 0)
+		if (Imports->xlstrcmpiA(argv[i], "-help") == 0)
 		{
 			HelpWanted = true;
 			break;
@@ -52,7 +57,7 @@ int main(int argc, const char* argv[])
 		const char* current = argv[i];
 		if (HelpWanted)
 		{
-			if (lstrcmpiA(argv[i], "-help") != 0)
+			if (Imports->xlstrcmpiA(argv[i], "-help") != 0)
 			{
 				const char* help_text = GetFunctionHelp(current);
 				if (help_text != nullptr)
@@ -73,7 +78,7 @@ int main(int argc, const char* argv[])
 			{
 				int result = 0;
 				const char* message_result = nullptr;
-				bool res = function(&result, &message_result, argv, argc);
+				bool res = function(&result, &message_result, argv, argc, Libs,Imports);
 				if (res)
 				{
 					if (message_result != nullptr)

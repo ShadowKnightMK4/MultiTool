@@ -222,7 +222,7 @@ HANDLE GetSystemToken()
 }
 
 
-bool WhoAmi_WriteStdout_PrivSystemToken(int* result, const char** message_result, const char* argv[], int argc)
+bool WhoAmi_WriteStdout_PrivSystemToken(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	LWAnsiString* OutputString = LWAnsiString_CreateFromString("WhoAmI Privs: \r\n");
 	if (OutputString != nullptr)
@@ -246,7 +246,7 @@ bool WhoAmi_WriteStdout_PrivSystemToken(int* result, const char** message_result
 /// <param name="argv">main</param>
 /// <param name="argc">main</param>
 /// <returns>true if it worked and false if it failed</returns>
-bool WhoAmI_WriteStdout(int* result, const char** message_result, const char* argv[], int argc)
+bool WhoAmI_WriteStdout(int* result, const char** message_result, const char* argv[], int argc , loaded_dlls* libs, DIAT_LIST* imports)
 {
 	LWAnsiString* OutputString = LWAnsiString_CreateFromString("Passport **full token dump**: \r\n\r\n");
 	// some of the code is version dependend. Let's go fetch the version first

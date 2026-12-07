@@ -3,14 +3,116 @@
 #include "IAT_STRING_STUFF.H"
 #include "IAT_DLLS.H"
 
+#include "DIAT.H"
 extern int main(int argc, const char* argv[]);
 extern void SETUP_PIPES();
 
 // water mark for compile flags. defined in main.cpp
 extern const char* WaterMarkString;
+
+
+loaded_dlls IAT_IMPORT_DLL_LIST;
+DIAT_LIST IAT_IMPORT_API_LIST;
+
 #define DEBUG
 
+// this should only be ever used for LWANSI init
 
+
+/*
+*     if (!getaddr || !kernel32)
+        return;
+
+    // --- core heap + conversion APIs (ANSI + Unicode) ---
+
+    IAT_GetProcessHeap = (IAT_GetProcessHeapPtr)getaddr(kernel32, "GetProcessHeap");
+    IAT_HeapAlloc = (IAT_HeapAllocPtr)getaddr(kernel32, "HeapAlloc");
+    IAT_HeapReAlloc = (IAT_HeapReAllocPtr)getaddr(kernel32, "HeapReAlloc");
+    IAT_HeapFree = (IAT_HeapFreePtr)getaddr(kernel32, "HeapFree");
+
+    IAT_MultiByteToWideChar = (IAT_MultiByteToWideCharPtr)getaddr(kernel32, "MultiByteToWideChar");
+    IAT_WideCharToMultiByte = (IAT_WideCharToMultiBytePtr)getaddr(kernel32, "WideCharToMultiByte"); 
+
+    // --- ANSI string APIs ---
+
+    IAT_lstrlenA = (IAT_lstrlenAPtr)getaddr(kernel32, "lstrlenA");
+    IAT_lstrcpyA = (IAT_lstrcpyAPTR)getaddr(kernel32, "lstrcpyA");
+    IAT_lstrcatA = (IAT_lstrcatAPtr)getaddr(kernel32, "lstrcatA");
+    IAT_lstrcmpA = (IAT_lstrcmpAPTR)getaddr(kernel32, "lstrcmpA");
+    IAT_lstrcmpiA = (IAT_lstrcmpiAPTR)getaddr(kernel32, "lstrcmpiA");
+
+    // --- Unicode string APIs (optional) ---
+
+    if (IncludeUnicode)
+    {
+        IAT_lstrlenW = (IAT_lstrlenWPtr)getaddr(kernel32, "lstrlenW");
+        IAT_lstrcatW = (IAT_lstrcatWPtr)getaddr(kernel32, "lstrcatW");
+        IAT_lstrcmpW = (IAT_lstrcmpWPTR)getaddr(kernel32, "lstrcmpW");
+        IAT_lstrcmpiW = (IAT_lstrcmpiWPTR)getaddr(kernel32, "lstrcmpiW");
+    }
+*/
+
+
+FARPROC WINAPI DIAT_GetProcAddress(HMODULE x, LPCSTR Target)
+{
+	if (IAT_IMPORT_API_LIST.xGetProcAddress == 0)
+	{
+		return GetProcAddress(x, Target);
+	}
+	else
+	{
+		HMODULE* sain =  (HMODULE*) & IAT_IMPORT_DLL_LIST;
+		if ((*sain) == x)
+		{
+
+		}
+
+
+	}
+}
+
+/// <summary>
+/// Must Be called first
+/// </summary>
+/// <returns></returns>
+BOOL BootStrapImportLoad()
+{
+	IAT_ZeroTables(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, FALSE);
+
+	if (FAILED(IAT_LoadTable(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, 0, IATLT_LoadLibraryA)))
+	{
+		return FALSE;
+	}
+
+	if (FAILED(IAT_LoadTable(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, 0, IATLT_GetProcAddress)))
+	{
+		return FALSE;
+	}
+
+
+	// this is used the rest of the IAT_LoadLibrary mainly to go ok no hard coding paths.
+	IAT_LoadTable(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, IATLT_GetSystemDirectoryW, IATLT_GetSystemDirectoryA);
+
+
+	
+
+	// hold up, the reason this is here is for canaray check for unicode support later
+	// we liternally don't care if it fails or not. We check later
+	IAT_LoadTable(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, IATLT_CommandLineToArgvW, 0);
+
+	return TRUE;
+}
+
+DWORD LWAnsiStringTapeArray[] = { 22, 23, 24, 25, 26,27, 28, 29, 30, 31, 0};
+BOOL BootStrapImportLWAnsiStringNeeds()
+{
+
+	if (FAILED(IAT_LoadTableViaTapeArray(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, 0, LWAnsiStringTapeArray)))
+	{
+		return false;
+	}
+	return true;
+}
 /// <summary>
 /// This is a placeholder to have the system do it itself Ie the unicode version of GetCommandLineW -> CommandLineAsArgv; It's currently implewmented via goto unicode and back
 /// </summary>
@@ -85,26 +187,37 @@ LPCSTR* CommandLineAsArgv(LPSTR lpCmdLine, int* pArgc)
 
 }
 
+
+
+
 INT SystemStart()
 {
 	BOOL TriggerUnicodeStrings = false;
-	if ((IAT_DynamicLink_BootStrapLoader(IAT_BOOTSTRAP_LOADER_GETPROCADDRESS_UNICODE) & IAT_BOOTSTRAP_LOADER_GETPROCADDRESS_UNICODE) != IAT_BOOTSTRAP_LOADER_GETPROCADDRESS_UNICODE)
+
+
+	if (!BootStrapImportLoad())
 	{
-		if ((IAT_DynamicLink_BootStrapLoader(IAT_BOOTSTRAP_LOADER_GETPROCADDRESS_ANSI) & IAT_BOOTSTRAP_LOADER_GETPROCADDRESS_ANSI) != IAT_BOOTSTRAP_LOADER_GETPROCADDRESS_ANSI)
-		{
-			return INT_MIN;
-		}
+		return INT_MIN;
 	}
 	else
 	{
-		TriggerUnicodeStrings = true;
+		if (IAT_IMPORT_API_LIST.xCommandLineToArgvW != 0)
+		{
+			TriggerUnicodeStrings = true;
+		}
+		else
+		{
+			TriggerUnicodeStrings = false;
+		}
 	}
+
+
 
 #ifndef  LWANSISTRING_HARDIMPORTS
 	// this code  configures the LWAnsiString subsystem.
 	// the routine calls IAT_GetProcAddress (think GetProcAddress) in windows
 	// and passes iatKernel32 tru a series of routiens.
-	Midas_LWANSISTRING_Init(TriggerUnicodeStrings, IAT_GetProcAddress, iatKernel32);
+	Midas_LWANSISTRING_Init(TriggerUnicodeStrings, IAT_GetProcAddress, iatKernel32,  &IAT_IMPORT_DLL_LIST , &IAT_IMPORT_API_LIST);
 	
 #endif // ! LWANSISTRING_HARDIMPORTS
 
@@ -117,6 +230,11 @@ INT SystemStart()
 	{
 		LocalFree((void*)Args[i]);
 	}
+
+
+	IAT_ZeroTables(&IAT_IMPORT_API_LIST, &IAT_IMPORT_DLL_LIST, TRUE);
+
+
 	IAT_DynamicLink_BootStrapCleanup();
 	LocalFree(Args);
 	ExitProcess(ret);

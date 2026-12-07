@@ -12,59 +12,176 @@ bool _cdecl StringToNumber_ForKillProcess(const char* input, int* output);
 
 bool RemoteExitProcess(int PID, LWAnsiString* output)
 {
-	SetLastError(0);
-	HANDLE hProcess = OpenProcess(PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, PID);
-
-	if (hProcess != 0)
-	{
-		if (output != 0)
-		{
-			LWAnsiString_AppendA(output, "Process opened ok with the needed permssions\r\n");
-			LWAnsiString_AppendA(output, "Notice; CUrrently this mode is not implemented yet\r\n");
-		}
-		CloseHandle(hProcess);
-		return false;
-		
-	}
-	else
-	{
-		if (output != 0)
-		{
-			LWAnsiString_AppendA(output, "Process couldn't be opened with the needed permssions\r\n");
-		}
-		return false;
-	}
+	return false;
 
 }
 
-bool DebugSnipe(int PIDLIST, int* result, const char** message_result, LWAnsiString* output)
+
+
+bool DebugSnipe(int PIDLIST, int* result, const char** message_result, LWAnsiString* output, loaded_dlls* dlls, DIAT_LIST* imports)
 {
-	if (output != 0)
-	{
-		LWAnsiString_AppendA(output, "Attempting to attach as a debugger (which on exit of will have Windows itself end the process):  ");
-	}
-
-	SetLastError(0);
-	if (DebugActiveProcess((DWORD)PIDLIST) && (GetLastError() == 0))
-	{
-		if (output)
-		{
-			LWAnsiString_AppendA(output, "=> SUCESS\r\n");
-		}
-		if (DebugSetProcessKillOnExit(TRUE) && (GetLastError() == 0))
-		{
-			LWAnsiString_AppendA(output, "=> Requested Windows to end the target once midas exits\r\n");
-			// we're done
-			return true;
-		}
-	}
-
-	if (output != 0)
-	{
-		LWAnsiString_AppendA(output, "Could not attach as debugger. Could be ACLs/permission or target is not same bitness as midas.\r\n");
-	}
+	
 	return false;
 }
+
+bool Phase1_tryTerminateProcess(int targetPID, int* result, const char** message_result, LWAnsiString* output, loaded_dlls* imps, DIAT_LIST* imports)
+{
+	HANDLE test_handle = 0;
+	bool disable_wait = false;
+	bool term_attempt = false;
+	if (imports->xOpenProcess == 0)
+	{
+		if (FAILED(IAT_LoadTable(imports, imps, 0, IATLT_OpenProcess)))
+		{
+			goto clean_error;
+
+		}
+	}
+	if (imports->xTerminateProcess == 0)
+	{
+		if (FAILED(IAT_LoadTable(imports, imps, IATLT_TerminateProcess, 0)))
+		{
+			if (FAILED(IAT_LoadTable(imports, imps, 0, IATLT_NtTerminateProcess)))
+			{
+				goto clean_error;
+			}
+		}
+	}
+
+	// this either loads nt or skips it to 0. we care alter
+	IAT_LoadTable(imports, imps, 0, IATLT_NtTerminateProcess);
+
+	if (imports->xWaitForSingleObject == 0)
+	{
+		if (FAILED(IAT_LoadTable(imports, imps, 0, IATLT_WaitForSingleObject)))
+		{
+			disable_wait = true;
+		}
+	}
+
+	if (imports->xCloseHandle == 0)
+	{
+		if (FAILED(IAT_LoadTable(imports, imps, 0, IATLT_CloseHandle)))
+		{
+			goto clean_error;
+		}
+	}
+
+	test_handle = imports->xOpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, targetPID);
+	if (test_handle == INVALID_HANDLE_VALUE)
+	{
+		if (result != 0)
+		{
+			*result = -2;
+		}
+		if (message_result != 0)
+		{
+			*message_result = "Error: Process is protected from handle opening. Refusing to try to terminate it\r\n";
+		}
+		if (output != nullptr)
+		{
+			LWAnsiString_AppendA(output, "Error: Process is protected from handle opening.Refusing to try to terminate it\r\n");
+		}
+		goto clean_error;
+	}
+
+
+	if (imports->xTerminateProcess != 0)
+	{
+		if (output != nullptr)
+		{
+			LWAnsiString_AppendA(output, "Attempting to end the target process.... ");
+		}
+		term_attempt= imports->xTerminateProcess(test_handle, -1);
+	}
+
+	if (term_attempt)
+	{
+		if (!disable_wait)
+		{
+			if (imports->xWaitForSingleObject(test_handle, 250) == WAIT_OBJECT_0)
+			{
+				if (output != nullptr)
+				{
+					LWAnsiString_AppendA(output, "Failed. Process Still confirmed alive.\r\n");
+				}
+			}
+			else
+			{
+				if (output != nullptr)
+				{
+					LWAnsiString_AppendA(output, "Success! Process confirmed doa.\r\n");
+				}
+			}
+
+			if (imports != nullptr)
+			{
+				if (imports->xNtTerminateProcess != nullptr)
+				{
+					if (output != nullptr)
+					{
+						LWAnsiString_AppendA(output, "Found NT routine, trying that one....");
+					}
+
+					imports->xNtTerminateProcess(test_handle, -1);
+					if (imports->xWaitForSingleObject(test_handle, 250) == WAIT_OBJECT_0)
+					{
+						if (output != nullptr)
+						{
+							LWAnsiString_AppendA(output, "Failed. Process Still confirmed alive.\r\n");
+						}
+					}
+					else
+					{
+						if (output != nullptr)
+						{
+							LWAnsiString_AppendA(output, "Success! Process confirmed doa.\r\n");
+						}
+					}
+				}
+
+
+			}
+		}
+		else
+		{
+			if (output != nullptr)
+			{
+				LWAnsiString_AppendA(output, "Signal sent to Windows to try terminated target process.\r\n");
+			}
+		}
+	}
+
+	if (test_handle != INVALID_HANDLE_VALUE)
+	{
+		imports->xCloseHandle(test_handle);
+	}
+	goto done;
+
+clean_error:
+	if (result != 0)
+	{
+		*result = -1;
+	}
+	if (message_result != 0)
+	{
+		*message_result = "Error: Unable to load required routines to try terminated a process\r\n";
+	}
+	if (output != nullptr)
+	{
+		LWAnsiString_AppendA(output, "Error: Unable to load required routines to try terminated a process\r\n");
+		WriteStderr(output);
+		return false;
+	}
+done:
+	if (output != nullptr)
+	{
+		LWAnsiString_AppendA(output, "Command Finished\r\n");
+		WriteStderr(output);
+	}
+	return true;
+}
+
 bool SnipeViaPID(int PIDList, int*result, const char** message_result, LWAnsiString* output)
 {
 	bool ret = false;
@@ -248,115 +365,139 @@ bool SnipeViaPID_NtOnly(int PIDList, int* result, const char** message_result, L
 }
 
 
-
-
-bool KillProcess(int* result, const char** message_result, const char* argv[], int argc)
+bool go_for_stuff(loaded_dlls* libs, DIAT_LIST* imports)
 {
-	LWAnsiString* output = LWAnsiString_CreateString(255);
-	FetchVersionInfo(&GlobalVersionInfo, &VERISON_INFO_IS_UNICODE);
-
-	bool some_fail = false;
-	int collection_offset = 0;
-	bool PID_MODE = false;
-	const char** collection = nullptr;
-	// what we're mostly doing is copying the command line args to a new array minus the first time and the /killprocess flag.
-	// we loop thru checking for the -PID flag and if we find it, we set the PID_MODE flag to true.  We then copy the rest of the args to a new array.
-	collection = (const char**)LocalAlloc(LMEM_ZEROINIT, sizeof(char*) * (argc));
-	int collection_size = argc - 3;
-	if (collection == nullptr)
+	if (FAILED(IAT_LoadTable(imports, libs, 0, IATLT_LocalAlloc)))
 	{
+		return false;
+	}
+	if (FAILED(IAT_LoadTable(imports, libs, 0, IATLT_lstrcmpiA)))
+	{
+		return false;
+	}
+	return true;
+}
+
+bool KillProcessNeo(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
+{
+
+	FetchVersionInfoByod(&GlobalVersionInfo, &VERISON_INFO_IS_UNICODE, libs, imports);
+
+	LWAnsiString* output = LWAnsiString_CreateString(255);
+
+
+	if (!go_for_stuff(libs, imports))
+	{
+		if (output != nullptr)
+		{
+			LWAnsiString_AppendA(output, "There was an error loading imports to try ending the target process(es)");
+			WriteStderr(output);
+		}
+		if (result != nullptr)
+		{
+			*result = -1;
+		}
+		if (message_result != nullptr)
+		{
+			*message_result = "There was an error loading imports to try ending the target process(es)";
+		}
+
+
+		if (output != nullptr)
+		{
+			LWAnsiString_FreeString(output);
+		}
 		return false;
 	}
 	else
 	{
-		for (int i = 2; i < argc; i++)
+		int collection_offset = 0;
+		const char** collection = nullptr;
+
+		collection = (const char**)imports->xLocalAlloc(LMEM_ZEROINIT, sizeof(char*) * (argc));
+		int collection_size = argc - 3;
+		if (collection == nullptr)
 		{
-			if (lstrcmpiA("-PID", argv[i]) == 0)
-			{
-				PID_MODE = true;
-			}
-			else
-			{
-				collection[collection_offset] = argv[i];
-				collection_offset++;
-			}
+			return false;
 		}
-	}
-
-	if (PID_MODE)
-	{
-		bool DebugModeConfig = false;
-		for (int i = 0; i < collection_size; i++)
+		else
 		{
-			int PID = 0;
-			if (StringToNumber_ForKillProcess(collection[i], &PID))
+			for (int i = 2; i < argc; i++)
 			{
-				LWAnsiString_AppendA(output, "Attempting to Stop Process with PID: ");
-				LWAnsiString_AppendA(output, collection[i]);
-				LWAnsiString_AppendNewLine(output);
-				
-
-
-				if (PID != 0)
 				{
-				debug_retry:
-					LWAnsiString_AppendA(output, "Current Mode: DebugPriv ");
-					if (DebugModeConfig == false)
-					{
-						LWAnsiString_AppendA(output, "[OFF]\r\n");
-					}
-					else
-					{
-						LWAnsiString_AppendA(output, "[ON]\r\n");
-					}
-					bool res = SnipeViaPID(PID, result, message_result, output);
-					if (!res)
-					{
-						res = DebugSnipe(PID, result, message_result, output);
-					}
+					collection[collection_offset] = argv[i];
+					collection_offset++;
+				}
+			}
 
-					if (!res)
+
+			bool DebugModeConfig = false;
+			for (int i = 0; i < collection_size; i++)
+			{
+				int PID = 0;
+				if (StringToNumber_ForKillProcess(collection[i], &PID))
+				{
+					LWAnsiString_AppendA(output, "Attempting to Stop Process with PID: ");
+					LWAnsiString_AppendA(output, collection[i]);
+					LWAnsiString_AppendNewLine(output);
+
+
+
+					if (PID != 0)
 					{
-						if (GlobalVersionInfo.A.dwPlatformId == VER_PLATFORM_WIN32_NT)
+					debug_retry:
+						LWAnsiString_AppendA(output, "Current Mode: DebugPriv ");
+						if (DebugModeConfig == false)
 						{
-							if (IAT_DynamicLink_NTDLL(IAT_NTDLL_LINKING_NTTERMINATEPROCESS) == IAT_NTDLL_LINKING_NTTERMINATEPROCESS)
+							LWAnsiString_AppendA(output, "[OFF]\r\n");
+						}
+						else
+						{
+							LWAnsiString_AppendA(output, "[ON]\r\n");
+						}
+						bool res = Phase1_tryTerminateProcess(PID, result, message_result, output, libs, imports);
+						if (!res)
+						{
+							res = DebugSnipe(PID, result, message_result, output, libs, imports);
+						}
+
+
+						if (DebugModeConfig == false)
+						{
+							if (res == false)
 							{
-								// ok we're go for attmepting to terminate the process again
-								res = SnipeViaPID_NtOnly(PID, result, message_result, output);
+								if (!AskForDebugPriv())
+								{
+									LWAnsiString_AppendA(output, "Unable to enable SeDebugPriv. Try running as admin.\r\n");
+									goto clean;
+								}
+								else
+								{
+									DebugModeConfig = true;
+									goto debug_retry;
+								}
 							}
 						}
-					}
-
-					if (!res)
-					{
-			 			res = RemoteExitProcess(PID, output);
-					}
-
-					if (DebugModeConfig == false)
-					{
-						if (res == false)
+						else
 						{
-							if (!AskForDebugPriv())
-							{
-								LWAnsiString_AppendA(output, "Unable to enable SeDebugPriv. Try running as admin.\r\n");
-								goto clean;
-							}
-							else
-							{
-								DebugModeConfig = true;
-								goto debug_retry;
-							}
+							LWAnsiString_AppendA(output, "Done Attempting to end the process\r\n");
 						}
+
 					}
 				}
 			}
-			else
-			{
-			}
+
+
+
+		clean:
+			WriteStdout(output);
+			LWAnsiString_FreeString(output);
+
 		}
 	}
-	clean:
-	WriteStdout(output);
-	LWAnsiString_FreeString(output);
-	return true;
+}
+
+bool KillProcess(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
+{
+	return KillProcessNeo(result, message_result, argv, argc, libs, imports);
 }

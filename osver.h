@@ -25,4 +25,6 @@ extern MyOSVERSIONINFO GlobalVersionInfo;
 /// <returns></returns>
 /// <remarks>The variable GlobalVersionInfo is where this will copy its sucesfull result to if you pass something other than that. The osver tool also uses this routine </remarks>
 int FetchVersionInfo(MyOSVERSIONINFO* Output, bool* UseUnicode);
+
+int FetchVersionInfoByod(MyOSVERSIONINFO* Output, bool* UseUnicode, loaded_dlls* imports, DIAT_LIST* Routines);
 #endif

@@ -41,7 +41,7 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
-    <UseDebugLibraries>true</UseDebugLibraries>
+    <UseDebugLibraries>false</UseDebugLibraries>
     <CharacterSet>MultiByte</CharacterSet>
     <PreferredToolArchitecture>
     </PreferredToolArchitecture>
@@ -79,48 +79,51 @@
     <LibraryPath>$(SolutionDir)CompiledApps\$(Configuration)\;$(SolutionDir)$(Configuration)\;$(VC_LibraryPath_x86);$(WindowsSDK_LibraryPath_x86)</LibraryPath>
     <IntDir>$(SolutionDir)Intermediate\$(Configuration)\$(ProjectName)\</IntDir>
     <OutDir>$(SolutionDir)CompiledApps\$(Configuration)\</OutDir>
-    <IncludePath>$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath);</IncludePath>
+    <IncludePath>$(SolutionDir)Support\DIAT;$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <OutDir>$(SolutionDir)CompiledApps\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)Intermediate\$(Configuration)\$(ProjectName)\</IntDir>
-    <IncludePath>$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath);</IncludePath>
+    <IncludePath>$(SolutionDir)Support\DIAT;$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath)</IncludePath>
     <LibraryPath>$(SolutionDir)CompiledApps\$(Configuration)\;$(VC_LibraryPath_x86);$(WindowsSDK_LibraryPath_x86)</LibraryPath>
+    <ExternalIncludePath>$(SolutionDir)Support\DIAT; $(VC_IncludePath);$(WindowsSDK_IncludePath);</ExternalIncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>$(SolutionDir)CompiledApps\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)Intermediate\$(Configuration)\$(ProjectName)\</IntDir>
-    <IncludePath>$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath);</IncludePath>
-    <LibraryPath>$(SolutionDir)CompiledApps\$(Configuration)\;$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
+    <IncludePath>$(SolutionDir)Support\DIAT;$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)CompiledApps\$(Platform)\$(Configuration)\;$(SolutionDir)CompiledApps\$(Configuration)\;$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <TargetName>midas64</TargetName>
     <LibraryPath>$(SolutionDir)CompiledApps\$(Configuration)\;$(SolutionDir)$(Configuration)\;$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
     <IntDir>$(SolutionDir)Intermediate\$(Configuration)\$(ProjectName)\</IntDir>
     <OutDir>$(SolutionDir)CompiledApps\$(Configuration)\</OutDir>
-    <IncludePath>$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath);</IncludePath>
+    <IncludePath>$(SolutionDir)Support\DIAT;$(SolutionDir)\LWAnsiString;$(VC_IncludePath);$(WindowsSDK_IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
-      <SDLCheck>true</SDLCheck>
+      <SDLCheck>false</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <BufferSecurityCheck>false</BufferSecurityCheck>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <AdditionalIncludeDirectories>C:\Users\Thoma\source\repos\LWAnsiString;</AdditionalIncludeDirectories>
       <AdditionalHeaderUnitDependencies>
       </AdditionalHeaderUnitDependencies>
       <ScanSourceForModuleDependencies>true</ScanSourceForModuleDependencies>
       <ExceptionHandling>false</ExceptionHandling>
-      <UndefinePreprocessorDefinitions>LWANSISTRING_HARDIMPORTS LWANSISTRING_HARDIMPORTS</UndefinePreprocessorDefinitions>
+      <UndefinePreprocessorDefinitions>EXPERIMENT; LWANSISTRING_HARDIMPORTS LWANSISTRING_HARDIMPORTS</UndefinePreprocessorDefinitions>
       <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _MBCS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <Optimization>MinSpace</Optimization>
+      <ControlFlowGuard>false</ControlFlowGuard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <EntryPointSymbol>SystemStart</EntryPointSymbol>
-      <AdditionalDependencies>LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>DIAT.lib;LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
       <MinimumRequiredVersion>4.0</MinimumRequiredVersion>
     </Link>
   </ItemDefinitionGroup>
@@ -129,7 +132,7 @@
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <SDLCheck>true</SDLCheck>
+      <SDLCheck>false</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <Optimization>MinSpace</Optimization>
       <BufferSecurityCheck>false</BufferSecurityCheck>
@@ -149,25 +152,24 @@
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <EntryPointSymbol>SystemStart</EntryPointSymbol>
       <SetChecksum>true</SetChecksum>
-      <AdditionalDependencies>LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>DIAT.lib;LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
       <MinimumRequiredVersion>4.0</MinimumRequiredVersion>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
-      <SDLCheck>true</SDLCheck>
+      <SDLCheck>false</SDLCheck>
       <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _BRING_OVERFLOW_RESIST; PTR_X64;_DEBUG;_CONSOLE;%(PreprocessorDefinitions);EXPERIMENT;SECURITY_WIN32;SECURITY_WIN32</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <BufferSecurityCheck>false</BufferSecurityCheck>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <AdditionalIncludeDirectories>C:\Users\Thoma\source\repos\LWAnsiString;</AdditionalIncludeDirectories>
       <AdditionalHeaderUnitDependencies>
       </AdditionalHeaderUnitDependencies>
       <ScanSourceForModuleDependencies>true</ScanSourceForModuleDependencies>
       <PrecompiledHeaderFile>
       </PrecompiledHeaderFile>
-      <UndefinePreprocessorDefinitions>LWANSISTRING_HARDIMPORTS </UndefinePreprocessorDefinitions>
+      <UndefinePreprocessorDefinitions>EXPERIMENT; LWANSISTRING_HARDIMPORTS </UndefinePreprocessorDefinitions>
       <ExceptionHandling>false</ExceptionHandling>
     </ClCompile>
     <Link>
@@ -175,7 +177,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <EntryPointSymbol>SystemStart</EntryPointSymbol>
-      <AdditionalDependencies>LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>T:\repos\MultiTool\x64\Debug\DIAT.lib ;LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
       <MinimumRequiredVersion>4.0</MinimumRequiredVersion>
     </Link>
   </ItemDefinitionGroup>
@@ -184,7 +186,7 @@
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <SDLCheck>true</SDLCheck>
+      <SDLCheck>false</SDLCheck>
       <PreprocessorDefinitions>_BRING_OVERFLOW_RESIST; LWANSISTRING_HARDIMPORTS_VISIBLE; _BRING_OVERFLOW_RESIST; PTR_X64;NDEBUG;_CONSOLE;%(PreprocessorDefinitions);SECURITY_WIN32</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <BufferSecurityCheck>false</BufferSecurityCheck>
@@ -204,7 +206,7 @@
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <EntryPointSymbol>SystemStart</EntryPointSymbol>
       <SetChecksum>true</SetChecksum>
-      <AdditionalDependencies>LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>DIAT.lib;LWAnsiString.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
       <MinimumRequiredVersion>4.0</MinimumRequiredVersion>
     </Link>
   </ItemDefinitionGroup>

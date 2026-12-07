@@ -223,7 +223,7 @@ extern "C" {
 		return TRUE;
 	}
 
-	bool WhoAmi_WriteStdout_UserGroups(int* result, const char** message_result, const char* argv[], int argc)
+	bool WhoAmi_WriteStdout_UserGroups(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
 
 		LWAnsiString* out;

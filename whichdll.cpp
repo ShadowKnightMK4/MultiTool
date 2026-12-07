@@ -267,7 +267,7 @@ extern "C" {
 	
 	
 
-	bool whichdll_entrypoint(int* result, const char** message_result, const char* argv[], int argc)
+	bool whichdll_entrypoint(int* result, const char** message_result, const char* argv[], int argc,  loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		const char* test_dll;
 		if ((result == 0) && (message_result == 0))

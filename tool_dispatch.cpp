@@ -21,22 +21,21 @@ struct ToolEntry
 };
 const char* feature_disabled = "This Feature is Disabled or not supported.";
 
-bool Disabled(int* result, const char** message_result, const char* argv[], int argc)
+bool Disabled(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	*result = -1;
 	*message_result = feature_disabled;
 	return true;
 }
 
-bool NoSupport(int* result, const char** message_result, const char* argv[], int argc)
+bool NoSupport(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	*result = -1;
 	*message_result = feature_disabled;
 	return true;
 }
 
-bool ShowHelp_(int* result, const char** message_result, const char* argv[], int argc);
-
+bool ShowHelp_(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports);
 
 
 ToolEntry Entries[26] =
@@ -80,7 +79,7 @@ ToolEntry Entries[26] =
 };
 
 
-bool ShowHelp_(int* result, const char** message_result, const char* argv[], int argc)
+bool ShowHelp_(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	LWAnsiString* output = LWAnsiString_CreateFromString("Available Commands For more info, consult help file:\r\n");
 	if (output == nullptr)

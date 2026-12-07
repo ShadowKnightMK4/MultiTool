@@ -2,6 +2,9 @@
 #include "osver.h"
 #include "Support\\LWAnsiString\\LWAnsiString.h">
 #include "IAT_VERSIONINFO.H"
+#include <DIAT.H>
+
+
 #define WINDOWS_8_MAJOR 6
 #define WINDOWS_8_MINOR 2
 
@@ -70,9 +73,23 @@ void SetVersionInfoFromAnother(MyOSVERSIONINFO* Source, bool Unicode)
 	}
 }
 
-
-int FetchVersionInfo(MyOSVERSIONINFO* Output, bool* UseUnicode)
+// go get what's needs for FetchVersionInfo
+bool go_for_run(loaded_dlls* imports, DIAT_LIST* apis)
 {
+	if (FAILED(IAT_LoadTable(apis, imports, IATLT_RtlGetVersion, IATLT_GetVersionExA)))
+	{
+		return false;
+	}
+	return true;
+
+}
+
+
+int FetchVersionInfoByod(MyOSVERSIONINFO* Output, bool* UseUnicode, loaded_dlls* imports, DIAT_LIST* Routines)
+{
+
+
+	bool ProceedToGetVersion = false;
 	bool ProbeNtVerison = false;
 	if (Output == nullptr)
 		return 0;
@@ -81,24 +98,27 @@ int FetchVersionInfo(MyOSVERSIONINFO* Output, bool* UseUnicode)
 	// why this:: no libc means memset.  Why not MemorySet or Zeromemory? That resolves to RtlXXXX which on windows resolves to well memset
 	SetVersionInfoToZeroAndSetSize(false, Output);
 
+	ProceedToGetVersion = go_for_run(imports, Routines);
 	/*
 	* Our plan is this:
 	* try loading kernel32 for GetVersionExA.
 	*	if it fails (how???) we give it up.
-	* 
+	*
 	*	Next we try to GetProcAddress the GetVersionExA routine. If it works, we call it, if not we set our check ntdll flag (ProbeNtVerison) to true.
 	*	Additionally, GetVersionExA is known to return 6.2 for Windows 8 if no manifest is set.  We check for that and set the ProbeNtVerison flag to true which triggers the RtlGetVerison call if possible
 	*/
 
-	if ( 
+	if (
 		(
-			((IAT_DynamicLinkVersionInfo(IAT_VERSIONINFO_GETVERSIONEXA | IAT_VERSIONINFO_NTDLL_RTLVERSIONINFO)) && (IAT_VERSIONINFO_GETVERSIONEXA)))  == (IAT_VERSIONINFO_GETVERSIONEXA)
+			//((IAT_DynamicLinkVersionInfo(IAT_VERSIONINFO_GETVERSIONEXA | IAT_VERSIONINFO_NTDLL_RTLVERSIONINFO)) && (IAT_VERSIONINFO_GETVERSIONEXA)))  == (IAT_VERSIONINFO_GETVERSIONEXA)
+			ProceedToGetVersion
+			)
 		)
-		
+
 	{
 		Output->A.dwOSVersionInfoSize = sizeof(OSVERSIONINFOEXA);
 
-		if (IAT_GetVersionInfoExA(&Output->A) == 0)
+		if (Routines->xGetVersionExA(&Output->A) == 0)
 		{
 			ProbeNtVerison = true; // worth a shot
 		}
@@ -125,13 +145,13 @@ int FetchVersionInfo(MyOSVERSIONINFO* Output, bool* UseUnicode)
 	if (ProbeNtVerison)
 	{
 		{
-			if (IAT_RtlGetVersion == 0)
+			if (Routines->xRtlGetVersion == 0)
 			{
 				return 0;
 			}
 			else
 			{
-				IAT_RtlGetVersion(&Output->W);
+				Routines->xRtlGetVersion(&Output->W);
 				VERSION_INFO_WAS_GOTTON = true;
 				*UseUnicode = true;
 				if (Output != &GlobalVersionInfo)
@@ -147,74 +167,121 @@ int FetchVersionInfo(MyOSVERSIONINFO* Output, bool* UseUnicode)
 }
 
 
+int FetchVersionInfo(MyOSVERSIONINFO* Output, bool* UseUnicode)
+{
+	loaded_dlls imp;
+	DIAT_LIST apis;
+	IAT_ZeroTables(&apis, &imp, FALSE);
+	return FetchVersionInfoByod(Output, UseUnicode, &imp,& apis);
+}
+
+
 
 
 extern "C" {
 
-	bool ReportVersionByExitCodeCommon(int* result, const char** message_result, const char* argv[], DWORD offset)
+	bool ReportVersionByExitCodeCommon(int* result, const char** message_result, const char* argv[], DWORD offset , loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		bool use_unicode = false;
 		MyOSVERSIONINFO osvi;
-		int ret = FetchVersionInfo(&osvi, &use_unicode);
+		int ret = FetchVersionInfoByod(&osvi, &use_unicode, libs, imports);
+		LWAnsiString* Msg = LWAnsiString_CreateString(255);
 		if (ret != 1)
 		{
+			
 			if (message_result != nullptr)
 			{
 				*message_result = "Failed to get version info";
+			}
+			else
+			{
+				if (Msg != nullptr) {
+					LWAnsiString_AppendA(Msg, "Failed to get version info");
+				}
 			}
 			if (result != nullptr)
 			{
 				*result = ret;
 			}
+			WriteStdout(Msg);
+			LWAnsiString_FreeString(Msg);
 			return false;
 		}
-		*result = (int)*((unsigned char*)(&osvi.A) + offset);
-		*message_result = "Success";
+
+		if (result != 0)
+		{
+			*result = (int)*((unsigned char*)(&osvi.A) + offset);
+		}
+		if (message_result != 0)
+		{
+			*message_result = "Success in getting Version Data";
+		}
+		else
+		{
+			if (Msg != nullptr) {
+				LWAnsiString_AppendA(Msg, "Success in getting Version Data");
+				WriteStdout(Msg);
+			}
+		}
+
+		if (Msg != nullptr) { LWAnsiString_FreeString(Msg); }
 		return true;
 	}
 
-	bool ReportVersionPlatformIDViaExit(int* result, const char** message_result, const char* argv[], int argc)
+	bool ReportVersionPlatformIDViaExit(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
-		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwPlatformId));
+		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwPlatformId), libs, imports);
 	}
 
-	bool ReportVersionBuildViaExit(int* result, const char** message_result, const char* argv[], int argc)
+	bool ReportVersionBuildViaExit(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
-		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwBuildNumber));
+		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwBuildNumber), libs, imports);
 	}
 
-	bool ReportVersionMinorViaExit(int* result, const char** message_result, const char* argv[], int argc)
+	bool ReportVersionMinorViaExit(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
-		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwMinorVersion));
+		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwMinorVersion), libs, imports);
 	}
-	bool ReportVersionMajorViaExit(int* result, const char** message_result, const char* argv[], int argc)
+	bool ReportVersionMajorViaExit(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
-		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwMajorVersion));
+		return ReportVersionByExitCodeCommon(result, message_result, argv, offsetof(OSVERSIONINFOA, dwMajorVersion), libs, imports);
 	}
 
-	bool ReportVersionStdout(int* result, const char** message_result, const char* argv[], int argc)
+	bool ReportVersionStdout(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		bool use_unicode = false;
 		MyOSVERSIONINFO osvi;
 		LWAnsiString* OutputString = LWAnsiString_CreateString(0); // it'll grow
-		int ret = FetchVersionInfo(&osvi, &use_unicode);
+		int ret = FetchVersionInfoByod(&osvi, &use_unicode, libs, imports);
 		if (ret != 1)
 		{
 			if (message_result != nullptr)
 			{
 				*message_result = "Failed to get version info";
 			}
+			else
+			{
+				if (OutputString != nullptr)
+				{
+					LWAnsiString_AppendA(OutputString, "Failed to get version info");
+				}
+			}
+
 			if (result != nullptr)
 			{
 				*result = ret;
+			}
+			if (OutputString != nullptr)
+			{
+				WriteStderr(OutputString );
+				LWAnsiString_FreeString(OutputString);
 			}
 			return false;
 		}
 		else
 		{
 
-
-
+			if (OutputString != nullptr)
 			{
 				LWAnsiString_AppendA(OutputString, "Version: ");
 				LWAnsiString_AppendNumberA(osvi.A.dwMajorVersion, OutputString, 0);
@@ -247,12 +314,17 @@ extern "C" {
 				{
 					if (use_unicode)
 					{
-						WriteStdout(LWAnsiString_ToCStr(OutputString));
+						WriteStdout(OutputString);
 						LWAnsiString_ZeroString(OutputString);
 					}
 				}
 			}
-			LWAnsiString_FreeString(OutputString);
+
+			if (OutputString != nullptr)
+			{
+				LWAnsiString_FreeString(OutputString);
+			}
+			
 			return true;
 		}
 

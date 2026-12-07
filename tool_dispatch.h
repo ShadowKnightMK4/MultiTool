@@ -1,8 +1,9 @@
 #pragma once
 
+#include <DIAT.H>
 
 #ifndef CONTAINS_TOOL_FUNCTION_PTR
-typedef bool (*ToolFunction)(int* result, const char** message_result, const char* argv[], int argc);
+typedef bool (*ToolFunction)(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports);
 #define CONTAINS_TOOL_FUNCTION_PTR
 #endif
 

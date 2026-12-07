@@ -93,7 +93,7 @@ struct PrivText
 };
 
 extern "C" {
-	extern bool WhoAmI_WriteStdout(int* result, const char** message_result, const char* argv[], int argc);
+	extern bool WhoAmI_WriteStdout(int* result, const char** message_result, const char* argv[], int argc,  loaded_dlls* libs, DIAT_LIST* imports);
 
 	/// <summary>
 	/// This will loop thru https://learn.microsoft.com/en-us/windows/win32/api/secext/nf-secext-getusernameexa and it's possible choices, output descriptions of what's reported if valid to the output string
@@ -128,10 +128,10 @@ extern "C" {
 	extern bool helper_lookup_sid(LookupAccountSidA_PTR lookup, PSID Target, HANDLE Unused, const char* PrefixName, const char* SuffixName, const char* PrefixDomain, const char* SuffixDomain, bool IncludeDomain, LWAnsiString* Output);
 
 
-	extern bool WhoAmi_WriteStdout_Priv(int* result, const char** message_result, const char* argv[], int argc);
+	extern bool WhoAmi_WriteStdout_Priv(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports);
 
 
-	extern bool WhoAmi_Writestdout_TokenElevatedQuestion(int* result, const char** message_result, const char* argv[], int argc);
+	extern bool WhoAmi_Writestdout_TokenElevatedQuestion(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports);
 
 
 	extern bool WhoAmi_Write_TokenElevatedQuestion_string(int* result, const char** message_result, const char* argv[], int argc, LWAnsiString* Output, const char* Prefix, HANDLE TargetToken);

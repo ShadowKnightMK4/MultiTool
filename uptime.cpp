@@ -88,7 +88,7 @@ int GetUptime(ULONGLONG* out, const char** message_result, int* result)
 	return -99;
 }
 
-bool ReportUpTimeAsExitCode(int* result, const char** message_result, const char* argv[], int argc)
+bool ReportUpTimeAsExitCode(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	ULONGLONG update;
 	GetUptime(&update, nullptr, nullptr);
@@ -96,7 +96,7 @@ bool ReportUpTimeAsExitCode(int* result, const char** message_result, const char
 	return true;
 }
 
-bool ReportUpTimeToStdout(int* result, const char** message_result, const char* argv[], int argc)
+bool ReportUpTimeToStdout(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	ULONGLONG update=0;
 	GetUptime(&update, nullptr, nullptr);

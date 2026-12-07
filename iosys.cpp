@@ -91,6 +91,30 @@ void WriteStdout(LWAnsiString* str)
 
 }
 
+void WriteStderr(LWAnsiString* str)
+{
+	if (STDOUT == 0)
+	{
+		SETUP_PIPES();
+	}
+	if (LWAnsiString_IsAnsi(str))
+	{
+		WriteToStream(STDERR, LWAnsiString_ToCStr(str));
+	}
+	else
+	{
+		if (LWAnsiString_IsUnicode(str))
+		{
+			WriteToStream(STDERR, (const wchar_t*)LWAnsiString_ToCStr(str));
+		}
+		else
+		{
+			// TO DO some way to tell caller that they need to do custom output.
+		}
+	}
+
+}
+
 
 void WriteStderr(const char* message)
 {

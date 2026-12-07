@@ -27,5 +27,5 @@ extern "C" {
 	/// <param name="argv">always reads argv[2]</param>
 	/// <param name="argc"></param>
 	/// <returns></returns>
-	bool ShowMachineType(int* result, const char** message_result, const char* argv[], int argc);
+	bool ShowMachineType(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports);
 }

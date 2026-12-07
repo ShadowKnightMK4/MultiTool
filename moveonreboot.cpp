@@ -129,7 +129,7 @@ void LegacyMarkForDelete(const char* name, LWAnsiString* vebal)
 	}
 
 }
-bool DeleteOnReboot(int* result, const char** message_result, const char* argv[], int argc)
+bool DeleteOnReboot(int* result, const char** message_result, const char* argv[], int argc, loaded_dlls* libs, DIAT_LIST* imports)
 {
 	MyOSVERSIONINFO osvi;
 	bool UnicodeVer = FALSE;

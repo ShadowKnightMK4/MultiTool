@@ -149,7 +149,7 @@ extern "C" {
 		return true;
 	}
 
-	bool WhoAmi_Writestdout_TokenElevatedQuestion(int* result, const char** message_result, const char* argv[], int argc)
+	bool WhoAmi_Writestdout_TokenElevatedQuestion(int* result, const char** message_result, const char* argv[], int argc,  loaded_dlls* libs, DIAT_LIST* imports)
 	{
 		LWAnsiString* OutputString = LWAnsiString_CreateFromString("WhoAmI Token Elevation: \r\n");
 		if (OutputString != nullptr)
